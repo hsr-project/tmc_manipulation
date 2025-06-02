@@ -46,6 +46,7 @@ bool GetRefToTarget(const std::unique_ptr<tf2_ros::Buffer>& tf_buffer,
                     const std::string& target_frame_id,
                     Eigen::Affine3d& ref_to_target) {
   try {
+    // TODO(Takeshita) 時刻はどうするのがいいのか？ ひとまずlatestで実装するが要検討
     const auto transform = tf_buffer->lookupTransform(ref_frame_id, target_frame_id, tf2::TimePointZero);
     ref_to_target = tf2::transformToEigen(transform);
     return true;
@@ -108,29 +109,30 @@ AttachedObjectServer::AttachedObjectServer(const rclcpp::NodeOptions& options)
 void AttachedObjectServer::TimerCallback() {
   std::vector<moveit_msgs::msg::CollisionObject> collision_objects;
   moveit_msgs::msg::RobotState robot_state;
-  // I'm worried about the copy cost, but it's okay because there are at most a few ingredients.
+  // I'm concerned about the copy cost, but there are only a few grasped objects, so it's fine
   for (const auto& [name, attached_object] : attached_objects_) {
     collision_objects.push_back(attached_object.object);
     robot_state.attached_collision_objects.push_back(attached_object);
   }
   marker_array_pub_->publish(ConvertToMarkerArray(collision_objects, colors_, marker_lifetime_));
+  // TODO(Takeshita) 定期発行しなくてもいいかも？ Attach/DetachのCallbackで発行でもいいかも，要検討
   attached_object_pub_->publish(robot_state);
 }
 
 void AttachedObjectServer::AttachingObjectInfoCallback(
     const moveit_msgs::msg::AttachedCollisionObject::SharedPtr msg) {
-  // Since it is the idea of ​​creating a node for each knowledge frame, if Link_name does not match, it will not be processed.
+  // The concept is to create a node for each grasp frame, so if link_name doesn't match, don't process
   if (msg->link_name != grasping_frame_id_) {
     RCLCPP_ERROR(this->get_logger(), "Link name %s is not equal node's handling frame %s.",
                  msg->link_name.c_str(), grasping_frame_id_.c_str());
     return;
   }
 
-  // Moveit_msgs/Msg/AttachedCollisionObject response (below)
+  // Corresponding to the comment of moveit_msgs/msg/AttachedCollisionObject (below)
   // If action is remove and no object.id is set,
   // all objects attached to the link indicated by link_name will be removed
   if (msg->object.id.empty() && msg->object.operation == moveit_msgs::msg::CollisionObject::REMOVE) {
-    // Attached_objects_ is operated in ReleaseIMPL, so divide the loop
+    // Separate the loop because attached_objects_ is operated within ReleaseImpl
     std::vector<std::string> names;
     for (const auto& [name, attached_object] : attached_objects_) {
       names.push_back(name);
@@ -141,7 +143,7 @@ void AttachedObjectServer::AttachingObjectInfoCallback(
     return;
   }
 
-  // Add/update/update
+  // Add/update grasped object
   Eigen::Affine3d ref_to_object;
   tf2::fromMsg(msg->object.pose, ref_to_object);
 
@@ -157,7 +159,7 @@ void AttachedObjectServer::AttachingObjectInfoCallback(
 
   attached_objects_[msg->object.id] = attached_object;
 
-  // Remove the knowledge from the environment
+  // Remove grasped object from the environment
   for (const auto collision_object : environments_) {
     if (collision_object.id != msg->object.id) {
       continue;
@@ -179,7 +181,7 @@ void AttachedObjectServer::AttachingObjectNameCallback(const std_msgs::msg::Stri
     if (collision_object.id != msg->data) {
       continue;
     }
-    // Make grid information
+    // Create grasp information
     Eigen::Affine3d ref_to_object;
     tf2::fromMsg(collision_object.pose, ref_to_object);
 
@@ -197,7 +199,7 @@ void AttachedObjectServer::AttachingObjectNameCallback(const std_msgs::msg::Stri
 
     attached_objects_[collision_object.id] = attached_object;
 
-    // Remove the knowledge from the environment
+    // Remove grasped object from the environment
     moveit_msgs::msg::CollisionObject command;
     command.id = collision_object.id;
     command.operation = moveit_msgs::msg::CollisionObject::REMOVE;

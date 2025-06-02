@@ -1,13 +1,11 @@
 <package format="3">
   <name>tmc_safe_pose_changer</name>
-  <version>2.0.0</version>
-  <description>Joint state moving function</description>
+  <version>2.1.0</version>
+  <description>A node that performs posture transitions using a planner
+    It can set to any posture while preventing self-collision</description>
   <maintainer email="xr-hsr-support@mail.toyota.co.jp">HSR Support</maintainer>
 
   <license>BSD 3-clause Clear License</license>
-
-  <author>Keisuke Takeshita</author>
-  <author>Ryuya Yamada</author>
 
   <buildtool_depend>ament_cmake</buildtool_depend>
 

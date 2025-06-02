@@ -72,6 +72,7 @@ visualization_msgs::msg::MarkerArray ConvertToMarkerArray(
       marker.color = colors[color_index % colors.size()];
       marker.lifetime = lifetime;
       switch (collision_object.primitives[i].type) {
+        // TODO(Takeshita) CONE, PRISMへの対応
         case shape_msgs::msg::SolidPrimitive::BOX:
           marker.type = visualization_msgs::msg::Marker::CUBE;
           marker.scale.x = collision_object.primitives[i].dimensions[0];
@@ -86,9 +87,9 @@ visualization_msgs::msg::MarkerArray ConvertToMarkerArray(
           break;
         case shape_msgs::msg::SolidPrimitive::CYLINDER:
           marker.type = visualization_msgs::msg::Marker::CYLINDER;
-          marker.scale.x = 2.0 * collision_object.primitives[i].dimensions[0];
-          marker.scale.y = 2.0 * collision_object.primitives[i].dimensions[0];
-          marker.scale.z = collision_object.primitives[i].dimensions[1];
+          marker.scale.x = 2.0 * collision_object.primitives[i].dimensions[1];
+          marker.scale.y = 2.0 * collision_object.primitives[i].dimensions[1];
+          marker.scale.z = collision_object.primitives[i].dimensions[0];
           break;
         default:
           continue;

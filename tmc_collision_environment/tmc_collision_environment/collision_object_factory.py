@@ -1,31 +1,29 @@
 #!/usr/bin/env python3
-'''
-Copyright (c) 2024 TOYOTA MOTOR CORPORATION
-All rights reserved.
-Redistribution and use in source and binary forms, with or without
-modification, are permitted (subject to the limitations in the disclaimer
-below) provided that the following conditions are met:
-* Redistributions of source code must retain the above copyright notice, this
-  list of conditions and the following disclaimer.
-* Redistributions in binary form must reproduce the above copyright notice,
-  this list of conditions and the following disclaimer in the documentation
-  and/or other materials provided with the distribution.
-* Neither the name of the copyright holder nor the names of its contributors may be used
-  to endorse or promote products derived from this software without specific
-  prior written permission.
-NO EXPRESS OR IMPLIED LICENSES TO ANY PARTY'S PATENT RIGHTS ARE GRANTED BY THIS
-LICENSE. THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
-"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
-THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
-ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE
-LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
-CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE
-GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
-HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
-LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT
-OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH
-DAMAGE.
-'''
+# Copyright (c) 2024 TOYOTA MOTOR CORPORATION
+# All rights reserved.
+# Redistribution and use in source and binary forms, with or without
+# modification, are permitted (subject to the limitations in the disclaimer
+# below) provided that the following conditions are met:
+# * Redistributions of source code must retain the above copyright notice, this
+#   list of conditions and the following disclaimer.
+# * Redistributions in binary form must reproduce the above copyright notice,
+#   this list of conditions and the following disclaimer in the documentation
+#   and/or other materials provided with the distribution.
+# * Neither the name of the copyright holder nor the names of its contributors may be used
+#   to endorse or promote products derived from this software without specific
+#   prior written permission.
+# NO EXPRESS OR IMPLIED LICENSES TO ANY PARTY'S PATENT RIGHTS ARE GRANTED BY THIS
+# LICENSE. THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+# "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO,
+# THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+# ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE
+# LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+# CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE
+# GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+# HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+# LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT
+# OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH
+# DAMAGE.
 # -*- coding: utf-8 -*-
 import math
 
@@ -86,7 +84,7 @@ def _generate_object(name: str,
 
 def generate_simple_box(name: str, dimensions: list[float], center_x: float, center_y: float, bottom_z: float,
                         yaw: float = 0.0, ref_frame_id: str = 'map') -> CollisionObject:
-    """Assuming that it is placed on a plane, generate a box that makes the bottom height become bottom_z."""
+    """Generate a box that is intended to be placed on a plane, ensuring the base height is set to bottom_z"""
     return _generate_object(name,
                             [_generate_box_shape(dimensions)],
                             [Pose()],
@@ -97,7 +95,7 @@ def generate_simple_box(name: str, dimensions: list[float], center_x: float, cen
 
 def generate_table_box(name: str, dimensions: list[float], x: float, y: float,
                        yaw: float = 0.0, ref_frame_id: str = 'map') -> CollisionObject:
-    """Assuming a table, generate a box where Dimensions [2] is high"""
+    """Generate a box imagining it as a table, with dimensions[2] as the height"""
     return _generate_object(name,
                             [_generate_box_shape(dimensions)],
                             [Pose()],
@@ -109,7 +107,7 @@ def generate_table_box(name: str, dimensions: list[float], x: float, y: float,
 def generate_shelf(name: str, external_dimensions: list[float], board_heights: list[float],
                    x: float, y: float, yaw: float = 0.0,
                    board_thickness: float = 0.02, ref_frame_id: str = 'map') -> CollisionObject:
-    """Assuming a shelf, a box group is generated so that the position at the front of the opening is x, y, and the direction is YAW."""
+    """Generate a group of boxes imagining them as shelves, with the position of the front center of the opening at x, y, and the direction as yaw"""
     thickness_half = board_thickness / 2.0
     width_half = external_dimensions[1] / 2.0
     height_half = external_dimensions[2] / 2.0
@@ -137,7 +135,7 @@ def generate_shelf(name: str, external_dimensions: list[float], board_heights: l
 
 def generate_spheres(name: str, positions: list[list[float]],
                      radius: float = 0.02, ref_frame_id: str = 'map') -> CollisionObject:
-    """It is assumed to be treated as an obstacle that generates a ball group as an obstacle."""
+    """Generate a group of spheres, intended to treat the point cloud as obstacles"""
     return _generate_object(name,
                             [_generate_sphere_shape(radius)] * len(positions),
                             [_to_pose(pos) for pos in positions],
@@ -149,7 +147,7 @@ def generate_object_from_mesh_file(name: str, file_path: str,
                                    x: float, y: float, z: float,
                                    qx: float = 0.0, qy: float = 0.0, qz: float = 0.0, qw: float = 1.0,
                                    ref_frame_id: str = 'map') -> CollisionObject:
-    """Read a mesh file to generate obstacles"""
+    """Load the mesh file to generate obstacles"""
     collision_object = CollisionObject()
     collision_object.header.frame_id = ref_frame_id
     collision_object.id = name

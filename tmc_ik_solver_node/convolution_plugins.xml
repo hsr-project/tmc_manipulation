@@ -1,0 +1,8 @@
+<library path="map_convolution">
+  <class type="tmc_ik_solver_node::ManhattanDistanceMapConvolution" base_class_type="tmc_ik_solver_node::IMapConvolution">
+    <description> Calculate the evaluation value according to the manhattan distance of the base position. </description>
+  </class>
+  <class type="tmc_ik_solver_node::EuclideanDistanceMapConvolution" base_class_type="tmc_ik_solver_node::IMapConvolution">
+    <description> Calculate the evaluation value according to the euclidean distance of the base position. </description>
+  </class>
+</library>

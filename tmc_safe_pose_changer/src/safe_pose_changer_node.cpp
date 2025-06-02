@@ -25,16 +25,33 @@ LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT
 OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH
 DAMAGE.
 */
-/// Posture change node
+/// Posture Change Node
+/// @author Ryuya Yamada
+/// @note
 
 #include "safe_pose_changer.hpp"
 
-int main(int argc, char * argv[]) {
+bool g_do_interrupt = false;
+void spin_some_thread(const rclcpp::Node::SharedPtr node) {
+  rclcpp::executors::MultiThreadedExecutor executor;
+
+  executor.add_node(node);
+  while (!g_do_interrupt) {
+    executor.spin();
+    std::this_thread::sleep_for(std::chrono::milliseconds(10));
+  }
+}
+
+int main(int argc, char* argv[]) {
   rclcpp::init(argc, argv);
   auto safe_pose_changer_node = std::make_shared<tmc_safe_pose_changer::SafePoseChangerNode>();
-  rclcpp::executors::MultiThreadedExecutor executor;
-  executor.add_node(safe_pose_changer_node);
-  executor.spin();
+  std::thread node_spinner_ = std::thread(std::bind(spin_some_thread, safe_pose_changer_node));
+
+  rclcpp::WallRate rate(10.0);
+  while (rclcpp::ok()) {
+    rate.sleep();
+  }
+  g_do_interrupt = true;
   rclcpp::shutdown();
 
   return (EXIT_SUCCESS);

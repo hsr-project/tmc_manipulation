@@ -1,0 +1,59 @@
+safe_pose_changer:
+  ros__parameters:
+    arm_lift_joint:
+      has_position_limits: false
+      has_velocity_limits: true
+      # max_velocity: 0.15 現状暫定で値を変更
+      max_velocity: 0.05
+      has_acceleration_limits: true
+      max_acceleration: 0.1
+      lower_angle_limit: 0.0   # ロボットモデル化取得できるのが理想、現状は暫定処置
+      upper_angle_limit: 0.69  # ロボットモデル化取得できるのが理想、現状は暫定処置
+    arm_flex_joint:
+      has_position_limits: false
+      has_velocity_limits: true
+      max_velocity: 1.58
+      has_acceleration_limits: true
+      max_acceleration: 0.3
+      lower_angle_limit: -2.62
+      upper_angle_limit: 0.0
+    arm_roll_joint:
+      has_position_limits: false
+      has_velocity_limits: true
+      max_velocity: 2.0
+      has_acceleration_limits: true
+      max_acceleration: 1.0
+      lower_angle_limit: -1.92
+      upper_angle_limit: 3.67
+    wrist_flex_joint:
+      has_position_limits: false
+      has_velocity_limits: true
+      max_velocity: 2.0
+      has_acceleration_limits: true
+      max_acceleration: 1.0
+      lower_angle_limit: -1.75
+      upper_angle_limit: 1.22
+    wrist_roll_joint:
+      has_position_limits: false
+      has_velocity_limits: true
+      max_velocity: 2.0
+      has_acceleration_limits: true
+      max_acceleration: 1.0
+      lower_angle_limit: -1.92
+      upper_angle_limit: 3.67
+    head_pan_joint:
+      has_position_limits: false
+      has_velocity_limits: true
+      max_velocity: 2.0
+      has_acceleration_limits: true
+      max_acceleration: 3.0
+      lower_angle_limit: -3.84
+      upper_angle_limit: 1.75
+    head_tilt_joint:
+      has_position_limits: false
+      has_velocity_limits: true
+      max_velocity: 2.0
+      has_acceleration_limits: true
+      max_acceleration: 5.0
+      lower_angle_limit: -1.57
+      upper_angle_limit: 0.52

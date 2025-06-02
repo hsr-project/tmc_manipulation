@@ -44,9 +44,31 @@ install(TARGETS ${PROJECT_NAME} safe_pose_changer
 
 if(BUILD_TESTING)
   find_package(ament_cmake_gtest REQUIRED)
+  find_package(ament_cmake_pytest REQUIRED)
 
-  ament_add_gtest(safe_pose_changer_test test/safe_pose_changer-test.cpp)
+  ament_add_gtest(safe_pose_changer_test test/safe_pose_changer_test.cpp test/action_server_stub.cpp)
   target_link_libraries(safe_pose_changer_test ${PROJECT_NAME})
+
+  ament_add_gtest_executable(safe_pose_changer_default_action_test
+                             test/safe_pose_changer_default_action_test.cpp
+                             test/service_server_stub.cpp
+                             test/action_server_stub.cpp)
+  target_link_libraries(safe_pose_changer_default_action_test ${PROJECT_NAME})
+  target_include_directories(safe_pose_changer_default_action_test PRIVATE test)
+
+  ament_add_pytest_test(safe_pose_changer_default_action_test_py "test/safe_pose_changer_default_action_test.py"
+    PYTHON_EXECUTABLE "${_PYTHON_EXECUTABLE}"
+    WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
+  )
+
+  install(
+    TARGETS
+    safe_pose_changer_default_action_test
+    RUNTIME DESTINATION bin
+    ARCHIVE DESTINATION lib
+    LIBRARY DESTINATION lib
+  )
+
 endif()
 
 ament_package()

@@ -1,5 +1,5 @@
 /*
-Copyright (c) 2024 TOYOTA MOTOR CORPORATION
+Copyright (c) 2025 TOYOTA MOTOR CORPORATION
 All rights reserved.
 Redistribution and use in source and binary forms, with or without
 modification, are permitted (subject to the limitations in the disclaimer
@@ -25,7 +25,9 @@ LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT
 OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH
 DAMAGE.
 */
-/// Posture change node
+/// Posture Change Node
+/// @author Ryuya Yamada
+/// @note
 
 #include <gtest/gtest.h>
 #include <rclcpp/rclcpp.hpp>
@@ -33,23 +35,25 @@ DAMAGE.
 #include <tmc_utils/caching_subscriber.hpp>
 
 #include "../src/safe_pose_changer.hpp"
+#include "action_server_stub.hpp"
+#include "service_server_stub.hpp"
 
 namespace {
 const std::vector<std::string> kArmJoints =
     {"arm_lift_joint", "arm_flex_joint", "arm_roll_joint", "wrist_flex_joint", "wrist_roll_joint"};
 const std::vector<std::string> kHeadJoints = {"head_pan_joint", "head_tilt_joint"};
 
-// Turn Spin with a separate thread to get the value of the parameter server
+// Spin in a separate thread to retrieve values from the parameter server
 void SpinSomeThread(const rclcpp::Node::SharedPtr& node) {
   rclcpp::executors::MultiThreadedExecutor executor;
   executor.add_node(node);
-  for (auto wait_count = 0; wait_count < 20; ++wait_count) {
+  for (auto wait_count = 0; wait_count < 100; ++wait_count) {
     executor.spin_some();
     std::this_thread::sleep_for(std::chrono::milliseconds(1));
   }
 }
 
-/// TRAJECTORY contains the joints as expected, and verify whether the final posture is expected.
+/// Verify if the expected joints are included in the trajectory and whether the final posture is as expected
 void ValidateResponse(const trajectory_msgs::msg::JointTrajectory& trajectory,
                       const std::vector<std::string>& expected_joint_names,
                       const std::vector<double>& expected_joint_positions,
@@ -69,116 +73,6 @@ void ValidateResponse(const trajectory_msgs::msg::JointTrajectory& trajectory,
     EXPECT_DOUBLE_EQ(trajectory.points.back().positions[trajectory_index], expected_joint_positions[expected_index]);
   }
 }
-
-class PlannerServiceStub {
- public:
-  explicit PlannerServiceStub(const rclcpp::Node::SharedPtr& node) : is_success_(true) {
-    server_ = node->create_service<tmc_planning_msgs::srv::PlanWithJointGoals>(
-        "plan_with_joint_goals",
-        std::bind(&PlannerServiceStub::Callback, this, std::placeholders::_1, std::placeholders::_2));
-  }
-
-  sensor_msgs::msg::JointState input_initial_state() const { return input_initial_state_; }
-  moveit_msgs::msg::PlanningSceneWorld input_environment() const { return input_environment_; }
-  void set_is_success(bool is_success) { is_success_ = is_success; }
-
- private:
-  rclcpp::Service<tmc_planning_msgs::srv::PlanWithJointGoals>::SharedPtr server_;
-
-  bool is_success_;
-  sensor_msgs::msg::JointState input_initial_state_;
-  moveit_msgs::msg::PlanningSceneWorld input_environment_;
-
-  void Callback(const tmc_planning_msgs::srv::PlanWithJointGoals::Request::SharedPtr req,
-                tmc_planning_msgs::srv::PlanWithJointGoals::Response::SharedPtr res) {
-    input_initial_state_ = req->initial_joint_state;
-    input_environment_ = req->environment_before_planning;
-    if (is_success_ &&
-        !req->goal_joint_states.empty() &&
-        (req->goal_joint_states[0].position.size() == req->use_joints.size())) {
-      res->solution.joint_names = req->use_joints;
-      res->solution.points.resize(2);
-      // Actually, it should be pulled out from the inn ally_joint_state, but since it is 0, just put 0 in the size.
-      res->solution.points[0].positions.resize(req->use_joints.size(), 0.0);
-      res->solution.points[1].positions = req->goal_joint_states[0].position;
-      res->error_code.val = moveit_msgs::msg::MoveItErrorCodes::SUCCESS;
-    } else {
-      res->error_code.val = moveit_msgs::msg::MoveItErrorCodes::PLANNING_FAILED;
-    }
-  }
-};
-
-class FilterServiceStub {
- public:
-  explicit FilterServiceStub(const rclcpp::Node::SharedPtr& node) : is_success_(true), clock_(node->get_clock()) {
-    node->declare_parameter<double>("velocity_ratio", 0.8);
-    node->declare_parameter<double>("acceleration_ratio", 0.9);
-
-    handle_ = node->add_on_set_parameters_callback(
-        std::bind(&FilterServiceStub::SetParameterCallback, this, std::placeholders::_1));
-
-    server_ = node->create_service<tmc_manipulation_msgs::srv::FilterJointTrajectory>(
-        "timeopt_filter_node/filter_trajectory",
-        std::bind(&FilterServiceStub::Callback, this, std::placeholders::_1, std::placeholders::_2));
-  }
-
-  sensor_msgs::msg::JointState input_initial_state() const { return input_initial_state_; }
-  void set_is_success(bool is_success) { is_success_ = is_success; }
-
-  void ValidateVelocityAndAccelerationUpdate(double velocity_ratio, double acceleration_ratio) {
-    ASSERT_EQ(velocity_update_stamp_and_values_.size(), 2);
-    EXPECT_LT(std::get<0>(velocity_update_stamp_and_values_[0]), service_call_stamp_);
-    EXPECT_LT(service_call_stamp_, std::get<0>(velocity_update_stamp_and_values_[1]));
-    EXPECT_DOUBLE_EQ(std::get<1>(velocity_update_stamp_and_values_[0]), velocity_ratio);
-    EXPECT_DOUBLE_EQ(std::get<1>(velocity_update_stamp_and_values_[1]), 0.8);
-
-    ASSERT_EQ(acceleration_update_stamp_and_values_.size(), 2);
-    EXPECT_LT(std::get<0>(acceleration_update_stamp_and_values_[0]), service_call_stamp_);
-    EXPECT_LT(service_call_stamp_, std::get<0>(acceleration_update_stamp_and_values_[1]));
-    EXPECT_DOUBLE_EQ(std::get<1>(acceleration_update_stamp_and_values_[0]), acceleration_ratio);
-    EXPECT_DOUBLE_EQ(std::get<1>(acceleration_update_stamp_and_values_[1]), 0.9);
-  }
-
- private:
-  rclcpp::Service<tmc_manipulation_msgs::srv::FilterJointTrajectory>::SharedPtr server_;
-
-  bool is_success_;
-  sensor_msgs::msg::JointState input_initial_state_;
-
-  rclcpp::Node::OnSetParametersCallbackHandle::SharedPtr handle_;
-
-  rclcpp::Clock::SharedPtr clock_;
-  rclcpp::Time service_call_stamp_;
-  std::vector<std::tuple<rclcpp::Time, double>> velocity_update_stamp_and_values_;
-  std::vector<std::tuple<rclcpp::Time, double>> acceleration_update_stamp_and_values_;
-
-  void Callback(const tmc_manipulation_msgs::srv::FilterJointTrajectory::Request::SharedPtr req,
-                tmc_manipulation_msgs::srv::FilterJointTrajectory::Response::SharedPtr res) {
-    service_call_stamp_ = clock_->now();
-    input_initial_state_ = req->start_state.joint_state;
-    if (is_success_ && req->trajectory.points.size() == 2) {
-      res->trajectory = req->trajectory;
-      res->trajectory.points[1].time_from_start.sec = 1;
-      res->is_success = true;
-    } else {
-      res->is_success = false;
-    }
-  }
-
-  rcl_interfaces::msg::SetParametersResult SetParameterCallback(const std::vector<rclcpp::Parameter>& params) {
-    for (const auto& param : params) {
-      if (param.get_name() == "velocity_ratio") {
-        velocity_update_stamp_and_values_.emplace_back(clock_->now(), param.get_value<double>());
-      }
-      if (param.get_name() == "acceleration_ratio") {
-        acceleration_update_stamp_and_values_.emplace_back(clock_->now(), param.get_value<double>());
-      }
-    }
-    auto result = rcl_interfaces::msg::SetParametersResult();
-    result.successful = true;
-    return result;
-  }
-};
 }  // namespace
 
 namespace tmc_safe_pose_changer {
@@ -191,6 +85,8 @@ class SafePoseChangerNodeTest : public ::testing::Test {
   rclcpp::executors::SingleThreadedExecutor safe_pose_changer_executor_;
 
   rclcpp::Node::SharedPtr test_client_node_;
+  ActionServerStub::Ptr head_command_server_;
+  ActionServerStub::Ptr arm_command_server_;
   rclcpp::executors::SingleThreadedExecutor test_client_executor_;
 
   rclcpp::Publisher<sensor_msgs::msg::JointState>::SharedPtr current_state_publisher_;
@@ -222,18 +118,26 @@ void SafePoseChangerNodeTest::SetUp() {
   head_trajectory_command_ = std::make_shared<tmc_utils::CachingSubscriber<trajectory_msgs::msg::JointTrajectory>>(
       test_client_node_, "/head_trajectory_controller/joint_trajectory");
 
-  // Launch a node for parameter server
+  // Launch a node for the parameter server
   auto arm_param_node = rclcpp::Node::make_shared("arm_trajectory_controller");
   auto head_param_node = rclcpp::Node::make_shared("head_trajectory_controller");
 
-  // Parameter registration on the parameter server
+  // Register parameters on the parameter server
   arm_param_node->declare_parameter("joints", kArmJoints);
   head_param_node->declare_parameter("joints", kHeadJoints);
 
+  head_command_server_.reset(
+      new ActionServerStub(test_client_node_, "/head_trajectory_controller/follow_joint_trajectory", kHeadJoints));
+
+  arm_command_server_.reset(
+      new ActionServerStub(test_client_node_, "/arm_trajectory_controller/follow_joint_trajectory", kArmJoints));
+
+
   auto arm_spin_thread = std::thread(std::bind(SpinSomeThread, arm_param_node));
   auto head_spin_thread = std::thread(std::bind(SpinSomeThread, head_param_node));
+  auto test_action_thread = std::thread(std::bind(SpinSomeThread, test_client_node_));
 
-  // Since we will do Wait_for_server inside, it will be generated after the server preparation
+  // Since it might involve wait_for_server inside, create it after preparing the server
   rclcpp::NodeOptions options;
   options.parameter_overrides() = {
       rclcpp::Parameter("filter_node_name", "test_client"),
@@ -241,11 +145,12 @@ void SafePoseChangerNodeTest::SetUp() {
       rclcpp::Parameter("acceleration_ratio", 0.6)};
   safe_pose_changer_node_ = std::make_shared<tmc_safe_pose_changer::SafePoseChangerNode>(options);
 
-  // I haven't grasped the cause, but when I Interrupt the thread,
-  // There is a phenomenon that the node remains, so
-  // As a treatment, we have to wait until the thread is completed.
+  // The cause is unknown, but when the thread is interrupted,
+  // A phenomenon occurs where the node remains, so
+  // As a precaution, it is designed to wait until the thread is completely finished
   arm_spin_thread.join();
   head_spin_thread.join();
+  test_action_thread.join();
 
   safe_pose_changer_executor_.add_node(safe_pose_changer_node_);
   test_client_executor_.add_node(test_client_node_);
@@ -254,6 +159,8 @@ void SafePoseChangerNodeTest::SetUp() {
   initial_state.name = kArmJoints;
   initial_state.name.insert(initial_state.name.begin(), kHeadJoints.begin(), kHeadJoints.end());
   initial_state.position.resize(initial_state.name.size(), 0.0);
+  initial_state.velocity.resize(initial_state.name.size(), 0.0);
+  initial_state.effort.resize(initial_state.name.size(), 0.0);
   current_state_publisher_->publish(initial_state);
   WaitActionComplete();
 }
@@ -275,8 +182,8 @@ void SafePoseChangerNodeTest::PublishJointState(const std::vector<std::string>& 
 }
 
 void SafePoseChangerNodeTest::WaitActionComplete() {
-  // Since SPIN is turned appropriately and initialized, I want to do it with SPIN until the initialization is completed.
-  for (auto i = 0; i < 20; ++i) {
+  // Currently spinning inappropriately for initialization, ideally should spin until initialization is complete
+  for (auto i = 0; i < 100; ++i) {
     SpinSome();
   }
 }
@@ -392,7 +299,7 @@ TEST_F(SafePoseChangerNodeTest, FilterFailure) {
 TEST_F(SafePoseChangerNodeTest, SetController) {
   safe_pose_changer_executor_.remove_node(safe_pose_changer_node_);
 
-  // Set for only Arm_trajectory_controller
+  // Set only the arm_trajectory_controller
   auto arm_param_node = rclcpp::Node::make_shared("arm_trajectory_controller");
   arm_param_node->declare_parameter("joints", kArmJoints);
   auto arm_spin_thread = std::thread(std::bind(SpinSomeThread, arm_param_node));
@@ -407,10 +314,12 @@ TEST_F(SafePoseChangerNodeTest, SetController) {
 
   safe_pose_changer_executor_.add_node(safe_pose_changer_node);
 
-  // Only ARM reacts
+  // Respond only to the arm
   sensor_msgs::msg::JointState current_state;
   current_state.name = kArmJoints;
   current_state.position.resize(kArmJoints.size(), 0.0);
+  current_state.velocity.resize(kArmJoints.size(), 0.0);
+  current_state.effort.resize(kArmJoints.size(), 0.0);
   current_state_publisher_->publish(current_state);
   WaitActionComplete();
 
@@ -419,12 +328,11 @@ TEST_F(SafePoseChangerNodeTest, SetController) {
   EXPECT_TRUE(arm_trajectory_command_->IsSubscribed());
   EXPECT_FALSE(head_trajectory_command_->IsSubscribed());
 }
-
 }  // namespace tmc_safe_pose_changer
 
-// If the target speed is the same as the current angle, consider what to do
+// Consider what should be done when the current angle and target velocity are the same
 
-int main(int argc, char *argv[]) {
+int main(int argc, char* argv[]) {
   testing::InitGoogleTest(&argc, argv);
   rclcpp::init(argc, argv);
   return RUN_ALL_TESTS();

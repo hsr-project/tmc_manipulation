@@ -226,12 +226,12 @@ TEST_F(CollisionEnvironmentServerTest, TransformedEnvironment) {
   input_object_2.header.frame_id = "map";
   ASSERT_TRUE(WaitWithPublishingObject(input_object_2, std::bind(IsObjectNumEqual, environment_cache, 2)));
 
-  // When Origin_frame_id is empty, the topic is not issued
+  // When origin_frame_id is empty, the topic is not published
   server_node_->set_parameter(rclcpp::Parameter("origin_frame_id", ""));
   EXPECT_FALSE(WaitWithPublishingObject(moveit_msgs::msg::CollisionObject(),
                                         std::bind(IsObjectNumEqual, environment_cache, 0)));
 
-  // Not included Object not included
+  // Objects that cannot be coordinate transformed are not included
   server_node_->set_parameter(rclcpp::Parameter("origin_frame_id", "odom"));
   input_object_1.header.frame_id = "invalid";
   ASSERT_TRUE(WaitWithPublishingObject(input_object_1, std::bind(IsObjectNumEqual, environment_cache, 1), 2.0));
@@ -318,9 +318,9 @@ TEST_F(CollisionEnvironmentServerTest, MarkerArray) {
   EXPECT_EQ(marker_2_cylinder.header.frame_id, "map");
   EXPECT_EQ(marker_2_cylinder.action, visualization_msgs::msg::Marker::ADD);
   IsEqual(marker_2_cylinder.pose, Eigen::Translation3d(0.1, 0.3, 0.0) * Eigen::AngleAxisd::Identity());
-  EXPECT_NEAR(marker_2_cylinder.scale.x, 1.4, kEpsilon);
-  EXPECT_NEAR(marker_2_cylinder.scale.y, 1.4, kEpsilon);
-  EXPECT_NEAR(marker_2_cylinder.scale.z, 0.8, kEpsilon);
+  EXPECT_NEAR(marker_2_cylinder.scale.x, 1.6, kEpsilon);
+  EXPECT_NEAR(marker_2_cylinder.scale.y, 1.6, kEpsilon);
+  EXPECT_NEAR(marker_2_cylinder.scale.z, 0.7, kEpsilon);
 
   const auto marker_2_mesh = ExtractMarker(markaer_cache->GetValue().markers,
                                            "test_object_2", visualization_msgs::msg::Marker::TRIANGLE_LIST);

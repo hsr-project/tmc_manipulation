@@ -64,8 +64,8 @@ namespace tmc_collision_environment {
 
 CollisionEnvironmentServer::CollisionEnvironmentServer(const rclcpp::NodeOptions& options)
     : Node("collision_environment_server", options), marker_lifetime_(0, 0) {
-  // Prepare the color of the marker
-  // SEED is fixed because it feels difficult to understand even if the color changes every time
+  // Prepare marker color
+  // Seed is fixed because it may be difficult to understand if the color changes every time
   colors_ = GenerateColors();
 
   tf_buffer_ = std::make_unique<tf2_ros::Buffer>(this->get_clock());
@@ -100,6 +100,7 @@ CollisionEnvironmentServer::CollisionEnvironmentServer(const rclcpp::NodeOptions
 }
 
 void CollisionEnvironmentServer::TimerCallback() {
+  // TODO(Takeshita) データの持ち方をもうちょっと考えて，ここのコピーをなくしたほうがいいかも
   moveit_msgs::msg::PlanningSceneWorld env;
   env.collision_objects.reserve(objects_.size());
   for (const auto& [name, collision_object] : objects_) {
@@ -116,6 +117,7 @@ void CollisionEnvironmentServer::TimerCallback() {
       pose_stamped.header = it->header;
       pose_stamped.pose = it->pose;
       try {
+        // TODO(Takeshita) タイムアウト次第で周期が守れないけれど，どうしたものか
         const auto res = tf_buffer_->transform(pose_stamped, origin_frame_id_->value(),
                                                tf2::durationFromSec(kTransformTimeout));
         it->header = res.header;
@@ -143,6 +145,7 @@ void CollisionEnvironmentServer::CollisionObjectCallback(const moveit_msgs::msg:
       }
       break;
     case moveit_msgs::msg::CollisionObject::REMOVE:
+      // TODO(Takeshita) C++20からはcontains
       if (objects_.find(msg->id) != objects_.end()) {
         objects_.erase(msg->id);
       } else {
@@ -151,6 +154,7 @@ void CollisionEnvironmentServer::CollisionObjectCallback(const moveit_msgs::msg:
       }
       break;
     case moveit_msgs::msg::CollisionObject::APPEND:
+      // TODO(Takeshita) この実装でいいのか自信がない
       // # Append to an object that already exists in the planning scene. If the object does not exist, it is added.
       if (!ValidateSize(this->get_logger(), *msg)) {
         return;
@@ -173,6 +177,7 @@ void CollisionEnvironmentServer::CollisionObjectCallback(const moveit_msgs::msg:
       }
       break;
     case moveit_msgs::msg::CollisionObject::MOVE:
+      // TODO(Takeshita) この実装でいいのか自信がない
       // # If an object already exists in the scene, new poses can be sent (the geometry arrays must be left empty)
       // # if solely moving the object is desired
       if (objects_.find(msg->id) != objects_.end()) {
