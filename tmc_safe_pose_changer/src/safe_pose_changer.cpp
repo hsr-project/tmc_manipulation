@@ -1,5 +1,5 @@
 /*
-Copyright (c) 2024 TOYOTA MOTOR CORPORATION
+Copyright (c) 2026 TOYOTA MOTOR CORPORATION
 All rights reserved.
 Redistribution and use in source and binary forms, with or without
 modification, are permitted (subject to the limitations in the disclaimer
@@ -26,7 +26,7 @@ OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH
 DAMAGE.
 */
 
-/// Posture change node
+/// Posture Change Node
 /// @author Ryuya Yamada
 /// @note
 
@@ -46,7 +46,7 @@ namespace {
 /// @param [in] joint_names List of joint names to initialize
 /// @param [in] joint_state Current joint angles
 /// @param [in] filtered_trajectory Filtered joint angles
-/// @param [out] output_trajectory JointTrajectoryPoint to output
+/// @param [out] output_trajectory Output JointTrajectoryPoint
 void InitTrajectoryPoints(const std::vector<std::string>& joint_names,
                           const sensor_msgs::msg::JointState& joint_state,
                           const trajectory_msgs::msg::JointTrajectory& filtered_trajectory,
@@ -69,7 +69,7 @@ void InitTrajectoryPoints(const std::vector<std::string>& joint_names,
 /// Update JointTrajectory data based on another JointTrajectory
 /// @param [in] trajectory Reference JointTrajectory
 /// @param [out] trajectory_out Updated JointTrajectory
-/// @return true: updated false: not updated
+/// @return true: Updated false: Not updated
 bool UpdateJointTrajectory(const trajectory_msgs::msg::JointTrajectory& trajectory,
                            trajectory_msgs::msg::JointTrajectory& trajectory_out) {
   bool is_updated = false;
@@ -126,7 +126,9 @@ SafePoseChangerNode::SafePoseChangerNode(const rclcpp::NodeOptions& options)
     }
   }
 
-  // If it's 0.0, it will collide with the wheel, so the default value is set to a slightly smaller value
+  joint_limits_ = std::make_shared<JointLimits>(this);
+
+  // A slightly smaller default value is used to avoid collisions with the wheels when set to 0.0
   auto floor_collision_height = tmc_utils::GetParameter(this, "floor_collision_height", -0.001);
   floor_environment_.collision_objects.resize(1);
   floor_environment_.collision_objects[0].id = "floor";
@@ -149,7 +151,7 @@ SafePoseChangerNode::SafePoseChangerNode(const rclcpp::NodeOptions& options)
 
   planner_cb_group_ = create_callback_group(rclcpp::CallbackGroupType::MutuallyExclusive);
   planner_client_ = create_client<tmc_planning_msgs::srv::PlanWithJointGoals>(
-                      "plan_with_joint_goals", rmw_qos_profile_services_default,
+                      "plan_with_joint_goals", rclcpp::ServicesQoS(),
                        planner_cb_group_);
   if (!planner_client_->wait_for_service(std::chrono::seconds(10))) {
     RCLCPP_ERROR(get_logger(), "planner service error");
@@ -158,7 +160,7 @@ SafePoseChangerNode::SafePoseChangerNode(const rclcpp::NodeOptions& options)
 
   filter_cb_group_ = create_callback_group(rclcpp::CallbackGroupType::MutuallyExclusive);
   filter_client_ = create_client<tmc_manipulation_msgs::srv::FilterJointTrajectory>(
-                      "timeopt_filter_node/filter_trajectory", rmw_qos_profile_services_default,
+                      "timeopt_filter_node/filter_trajectory", rclcpp::ServicesQoS(),
                        filter_cb_group_);
   if (!filter_client_->wait_for_service(std::chrono::seconds(10))) {
     RCLCPP_ERROR(get_logger(), "filter service error");
@@ -191,7 +193,7 @@ SafePoseChangerNode::~SafePoseChangerNode() {
 }
 
 /**
- * @brief Retrieve current joint angles
+ * @brief Get current joint angles
  * @note
  * @param  msg:
  * @retval None
@@ -223,8 +225,11 @@ void SafePoseChangerNode::ChangePoseImpl(const sensor_msgs::msg::JointState& req
 
   trajectory_msgs::msg::JointTrajectory filter_trajectory;
   if (!FilterTrajectory(output_trajectory, filter_trajectory)) {
-    RCLCPP_ERROR_STREAM(get_logger(), "FilterTrajectory faild ");
-    return;
+    joint_limits_->SetRatio(velocity_ratio_, acceleration_ratio_);
+    if (!CalculateDuration(output_trajectory, joint_limits_, filter_trajectory)) {
+      RCLCPP_ERROR_STREAM(get_logger(), "FilterTrajectory faild ");
+      return;
+    }
   }
 
   for (const auto& publisher : publishers_) {
@@ -248,7 +253,7 @@ bool SafePoseChangerNode::PlayTrajectory(const trajectory_msgs::msg::JointTrajec
 
     InitTrajectoryPoints(map_joint_names_[controllers_[i]],
                          current_joint_state, filtered_trajectory, output_trajectory);
-    // Update only the necessary Controller
+    // Update only necessary controllers
     if (UpdateJointTrajectory(filtered_trajectory, output_trajectory)) {
       ++active_action_count_;
       action_goal.trajectory = output_trajectory;
@@ -307,10 +312,13 @@ void SafePoseChangerNode::ChangeJointService(
 
   trajectory_msgs::msg::JointTrajectory filter_trajectory;
   if (!FilterTrajectory(output_trajectory, filter_trajectory)) {
-    res->success = false;
-    return;
+    joint_limits_->SetRatio(velocity_ratio_, acceleration_ratio_);
+    if (!CalculateDuration(output_trajectory, joint_limits_, filter_trajectory)) {
+      res->success = false;
+      return;
+    }
   }
-  // Trajectory replay
+  // Trajectory playback
   if (!PlayTrajectory(filter_trajectory, current_joint_, true)) {
     res->success = false;
     return;
@@ -347,7 +355,7 @@ void SafePoseChangerNode::CancelAllActions() {
 }
 
 /**
- * @brief  Subscriber to retrieve target angles
+ * @brief Target angle subscriber
  * @note
  * @param  request_joint:
  * @retval None
@@ -357,12 +365,12 @@ void SafePoseChangerNode::RefJointStateCallBack(const sensor_msgs::msg::JointSta
 }
 
 /**
- * @brief  Call planner service to obtain a trajectory plan to the goal
+ * @brief Call the planner service to obtain trajectory planning to the goal
  * @note
  * @param  current_joint_state: Current joint information
  * @param  goal_state: Target joint information
- * @param  trajectory_out: Trajectory after trajectory planning
- * @retval Success of trajectory planning service call
+ * @param  trajectory_out: Trajectory after planning
+ * @retval Success or failure of trajectory planning service call
  */
 bool SafePoseChangerNode::PlanTrajectory(
     const sensor_msgs::msg::JointState& current_joint_state,
@@ -406,11 +414,11 @@ bool SafePoseChangerNode::PlanTrajectory(
 }
 
 /**
- * @brief  Execute time optimization on trajectory planning
+ * @brief Perform time optimization on trajectory planning
  * @note
- * @param  trajectory: Trajectory planning trajectory
- * @param  filtered_trajectory: Return trajectory after time optimization
- * @retval Success of time optimization service call
+ * @param  trajectory: Trajectory planning
+ * @param  filtered_trajectory: Returns trajectory after time optimization
+ * @retval Success or failure of time optimization service call
  */
 bool SafePoseChangerNode::FilterTrajectory(
     const trajectory_msgs::msg::JointTrajectory& trajectory,

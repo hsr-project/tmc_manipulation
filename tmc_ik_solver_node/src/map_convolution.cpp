@@ -1,5 +1,5 @@
 /*
-Copyright (c) 2025 TOYOTA MOTOR CORPORATION
+Copyright (c) 2026 TOYOTA MOTOR CORPORATION
 All rights reserved.
 Redistribution and use in source and binary forms, with or without
 modification, are permitted (subject to the limitations in the disclaimer
@@ -51,7 +51,7 @@ void MapConvolutionBase::SetNeighbors(const std::vector<Neighbors>& neighnors) {
   }
 }
 
-// Evaluate IK solutions for each cart position, the return value is the maximum evaluation value
+// Evaluate the IK solution group for each cart position, the return value is the maximum evaluation value
 double MapConvolutionBase::Run(
     const std::vector<std::vector<std::vector<IkResult>>>& ik_results_map,
     std::vector<IkResultWithScore>& ik_results_with_score_out) const {

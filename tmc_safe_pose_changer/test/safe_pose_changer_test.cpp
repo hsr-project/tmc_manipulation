@@ -1,5 +1,5 @@
 /*
-Copyright (c) 2025 TOYOTA MOTOR CORPORATION
+Copyright (c) 2026 TOYOTA MOTOR CORPORATION
 All rights reserved.
 Redistribution and use in source and binary forms, with or without
 modification, are permitted (subject to the limitations in the disclaimer
@@ -53,7 +53,7 @@ void SpinSomeThread(const rclcpp::Node::SharedPtr& node) {
   }
 }
 
-/// Verify if the expected joints are included in the trajectory and whether the final posture is as expected
+/// Verify that the trajectory contains the expected joints and that the final posture is as expected
 void ValidateResponse(const trajectory_msgs::msg::JointTrajectory& trajectory,
                       const std::vector<std::string>& expected_joint_names,
                       const std::vector<double>& expected_joint_positions,
@@ -137,7 +137,7 @@ void SafePoseChangerNodeTest::SetUp() {
   auto head_spin_thread = std::thread(std::bind(SpinSomeThread, head_param_node));
   auto test_action_thread = std::thread(std::bind(SpinSomeThread, test_client_node_));
 
-  // Since it might involve wait_for_server inside, create it after preparing the server
+  // Since it likely does things like wait_for_server internally, create it after the server is ready
   rclcpp::NodeOptions options;
   options.parameter_overrides() = {
       rclcpp::Parameter("filter_node_name", "test_client"),
@@ -145,9 +145,9 @@ void SafePoseChangerNodeTest::SetUp() {
       rclcpp::Parameter("acceleration_ratio", 0.6)};
   safe_pose_changer_node_ = std::make_shared<tmc_safe_pose_changer::SafePoseChangerNode>(options);
 
-  // The cause is unknown, but when the thread is interrupted,
-  // A phenomenon occurs where the node remains, so
-  // As a precaution, it is designed to wait until the thread is completely finished
+  // Although the cause is unclear, interrupting the thread
+  // Results in a phenomenon where the node persists, so
+  // As a measure, it is designed to wait until the thread is completely finished
   arm_spin_thread.join();
   head_spin_thread.join();
   test_action_thread.join();
@@ -182,7 +182,7 @@ void SafePoseChangerNodeTest::PublishJointState(const std::vector<std::string>& 
 }
 
 void SafePoseChangerNodeTest::WaitActionComplete() {
-  // Currently spinning inappropriately for initialization, ideally should spin until initialization is complete
+  // Currently spinning arbitrarily for initialization, but want to spin properly until initialization is complete
   for (auto i = 0; i < 100; ++i) {
     SpinSome();
   }
@@ -296,10 +296,22 @@ TEST_F(SafePoseChangerNodeTest, FilterFailure) {
   EXPECT_FALSE(head_trajectory_command_->IsSubscribed());
 }
 
+TEST_F(SafePoseChangerNodeTest, UseTrajectoryDurationLocalCalculation) {
+  safe_pose_changer_node_->declare_parameter("arm_lift_joint.velocity", 1.0);
+  safe_pose_changer_node_->declare_parameter("arm_lift_joint.acceleration", 1.0);
+
+  arm_command_server_->set_is_success(false);
+
+  PublishJointState({"arm_lift_joint"}, {0.5});
+
+  EXPECT_TRUE(arm_trajectory_command_->IsSubscribed());
+  ValidateResponse(arm_trajectory_command_->GetValue(), kArmJoints, {0.5, 0.0, 0.0, 0.0, 0.0});
+}
+
 TEST_F(SafePoseChangerNodeTest, SetController) {
   safe_pose_changer_executor_.remove_node(safe_pose_changer_node_);
 
-  // Set only the arm_trajectory_controller
+  // Configure only for arm_trajectory_controller
   auto arm_param_node = rclcpp::Node::make_shared("arm_trajectory_controller");
   arm_param_node->declare_parameter("joints", kArmJoints);
   auto arm_spin_thread = std::thread(std::bind(SpinSomeThread, arm_param_node));
@@ -330,7 +342,7 @@ TEST_F(SafePoseChangerNodeTest, SetController) {
 }
 }  // namespace tmc_safe_pose_changer
 
-// Consider what should be done when the current angle and target velocity are the same
+// Consider what to do when the current angle and target velocity are the same
 
 int main(int argc, char* argv[]) {
   testing::InitGoogleTest(&argc, argv);

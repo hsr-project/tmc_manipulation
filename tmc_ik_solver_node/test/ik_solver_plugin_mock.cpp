@@ -1,5 +1,5 @@
 /*
-Copyright (c) 2025 TOYOTA MOTOR CORPORATION
+Copyright (c) 2026 TOYOTA MOTOR CORPORATION
 All rights reserved.
 Redistribution and use in source and binary forms, with or without
 modification, are permitted (subject to the limitations in the disclaimer
@@ -35,7 +35,7 @@ namespace tmc_ik_solver_node {
 // For automatic testing with the Stanford manipulator, same as test_ik_solver_plugin.cpp
 class IkSolverPluginMock : public IkSolverPluginRobustToBasePositionError {
  protected:
-  // Calculate the range of potential cart positions based on the target end-effector position/orientation
+  // Calculate the range of possible cart positions based on the target end-effector position/orientation
   bool CalculateBaseCandidateMapSize(__attribute__((unused)) const Eigen::Affine3d& origin_to_hand_goal,
                                      std::array<double, 2>& center_out,
                                      std::array<double, 2>& radius_range_out) const override {
@@ -44,7 +44,7 @@ class IkSolverPluginMock : public IkSolverPluginRobustToBasePositionError {
     return true;
   }
 
-  // Solve IK based on the target end-effector position/orientation and cart position
+  // Solve the IK based on the target end-effector position/orientation and cart position
   void SolveIkImpl(__attribute__((unused)) const Eigen::Affine3d& origin_to_hand_goal,
                    __attribute__((unused)) const tmc_manipulation_types::JointState& initial_joint_state,
                    __attribute__((unused)) const Eigen::Affine3d& initial_origin_to_base,
@@ -57,7 +57,7 @@ class IkSolverPluginMock : public IkSolverPluginRobustToBasePositionError {
     results_out = {res, res};
   }
 
-  // Return joint names
+  // Return the joint names
   std::vector<std::string> GetJointNames() const override {
     return kJointNames;
   }

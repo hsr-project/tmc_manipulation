@@ -1,5 +1,5 @@
 /*
-Copyright (c) 2025 TOYOTA MOTOR CORPORATION
+Copyright (c) 2026 TOYOTA MOTOR CORPORATION
 All rights reserved.
 Redistribution and use in source and binary forms, with or without
 modification, are permitted (subject to the limitations in the disclaimer
@@ -36,7 +36,7 @@ DAMAGE.
 
 namespace tmc_ik_solver_node {
 
-// IK solution for each cart position
+// IK solutions for each cart position
 struct IkResult {
   double base_pos_x;
   double base_pos_y;
@@ -48,7 +48,7 @@ struct IkResult {
   IkResult(double _x, double _y) : base_pos_x(_x), base_pos_y(_y), base_yaw(0.0) {}
 };
 
-// IK solution for each cart position, with evaluation value
+// IK solutions for each cart position with evaluation values
 struct IkResultWithScore : public IkResult {
   double score;
 
@@ -57,7 +57,7 @@ struct IkResultWithScore : public IkResult {
 };
 
 
-// Interface class for calculating evaluation values of IK solutions using discrete IK solution groups for each cart position
+// Interface class for calculating evaluation values of IK solutions using discrete cart position IK solution groups
 class IMapConvolution {
  public:
   IMapConvolution() = default;
@@ -66,12 +66,12 @@ class IMapConvolution {
   // Initialization
   virtual void Init(const rclcpp::Node::SharedPtr& node) = 0;
 
-  // Evaluates IK solution groups for each cart position, returns the maximum evaluation value
+  // Evaluate IK solution groups for each cart position, return the maximum evaluation value
   virtual double Run(const std::vector<std::vector<std::vector<IkResult>>>& ik_results_map,
                      std::vector<IkResultWithScore>& ik_results_with_score_out) const = 0;
 };
 
-// Base class for calculating evaluation values of IK solutions using discrete IK solution groups for each cart position
+// Base class for calculating evaluation values of IK solutions using discrete cart position IK solution groups
 class MapConvolutionBase : public IMapConvolution {
  public:
   MapConvolutionBase() = default;
@@ -80,12 +80,12 @@ class MapConvolutionBase : public IMapConvolution {
   // Initialization
   void Init(const rclcpp::Node::SharedPtr& node) override;
 
-  // Evaluates IK solution groups for each cart position, returns the maximum evaluation value
+  // Evaluate IK solution groups for each cart position, return the maximum evaluation value
   double Run(const std::vector<std::vector<std::vector<IkResult>>>& ik_results_map,
              std::vector<IkResultWithScore>& convoluted_maps_out) const override;
 
  protected:
-  // Weight according to positional relationship of discrete cart positions
+  // Weights based on positional relationships of discrete cart positions
   struct Neighbors {
     int32_t x;
     int32_t y;
@@ -93,7 +93,7 @@ class MapConvolutionBase : public IMapConvolution {
 
     Neighbors(int32_t _x, int32_t _y, double _weight) : x(_x), y(_y), weight(_weight) {}
   };
-  // Setting weight
+  // Setting weights
   void SetNeighbors(const std::vector<Neighbors>& neighnors);
 
  private:
@@ -102,7 +102,7 @@ class MapConvolutionBase : public IMapConvolution {
   double joint_threshold_;
 };
 
-// Calculate evaluation value according to Manhattan distance of cart positions
+// Calculate evaluation values based on Manhattan distance of cart positions
 class ManhattanDistanceMapConvolution : public MapConvolutionBase {
  public:
   ManhattanDistanceMapConvolution() = default;
@@ -111,7 +111,7 @@ class ManhattanDistanceMapConvolution : public MapConvolutionBase {
   void Init(const rclcpp::Node::SharedPtr& node) override;
 };
 
-// Calculate evaluation value according to Euclidean distance of cart positions
+// Calculate evaluation values based on Euclidean distance of cart positions
 class EuclideanDistanceMapConvolution : public MapConvolutionBase {
  public:
   EuclideanDistanceMapConvolution() = default;

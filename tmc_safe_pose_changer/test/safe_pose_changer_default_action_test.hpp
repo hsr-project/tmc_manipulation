@@ -1,5 +1,5 @@
 /*
-Copyright (c) 2025 TOYOTA MOTOR CORPORATION
+Copyright (c) 2026 TOYOTA MOTOR CORPORATION
 All rights reserved.
 Redistribution and use in source and binary forms, with or without
 modification, are permitted (subject to the limitations in the disclaimer
@@ -25,7 +25,7 @@ LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT
 OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH
 DAMAGE.
 */
-/// @brief    GoogleTest (Posture Change Node_Default Action) Header
+/// @brief    GoogleTest(Posture Change Node_Default Action) Header
 /// @author   Atsushi Tsutsumi
 #ifndef TMC_SAFE_POSE_CHANGER_SAFE_POSE_CHANGER_DEFAULT_ACTION_TEST_HPP_
 #define TMC_SAFE_POSE_CHANGER_SAFE_POSE_CHANGER_DEFAULT_ACTION_TEST_HPP_
@@ -66,31 +66,31 @@ class GoogleTestSafePoseChangerDefault : public ::testing::Test {
   rclcpp::Publisher<sensor_msgs::msg::JointState>::SharedPtr joint_state_pub_;
 
   rclcpp::Subscription<trajectory_msgs::msg::JointTrajectory>::SharedPtr joint_trajectory_sub_;
-  // Last Thrown Trajectory (For Publishing)
+  // Last thrown trajectory (for publishing)
   trajectory_msgs::msg::JointTrajectory last_trajectory_;
 
-  /// Publish Joint Posture for Testing
+  /// Publish test joint posture
   void PublishJointState(const rclcpp::Time& stamp) const;
 
-  /// Execute Callback Processing for Safe Joint Change
+  /// Execute callback processing for safe joint change
   void CallbackResponse(rclcpp::Client<tmc_manipulation_msgs::srv::SafeJointChange>::SharedFuture future);
 
-  /// Inspect via Topic
+  /// Inspect via topic
   void ChangeJointState(const sensor_msgs::msg::JointState& joint_reference);
 
-  /// Inspect via Service
+  /// Inspect via service
   bool ChangeJointStateService(const sensor_msgs::msg::JointState& joint_reference);
 
-  /// Set Joint
+  /// Joint settings
   void SetJointState(sensor_msgs::msg::JointState& joint_state_out);
 
-  /// Execute Response to Thread Interrupt Flag
+  /// Respond to thread interrupt flag
   bool Interrupt() const { return do_interrupt_; }
 
-  /// Trajectory Flag
+  /// Trajectory flag
   bool CheckTrajectorySubCalled() { return is_trajectory_sub_called_; }
 
-  /// Execute Callback Processing for Joint Trajectory
+  /// Execute callback processing for joint trajectory.
   void CallbackJointTrajectory(const trajectory_msgs::msg::JointTrajectory& msg);
 
  private:

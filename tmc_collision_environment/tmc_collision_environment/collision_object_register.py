@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright (c) 2024 TOYOTA MOTOR CORPORATION
+# Copyright (c) 2026 TOYOTA MOTOR CORPORATION
 # All rights reserved.
 # Redistribution and use in source and binary forms, with or without
 # modification, are permitted (subject to the limitations in the disclaimer
@@ -46,9 +46,9 @@ class CollisionObjectRegister(Node):
             PlanningSceneWorld, 'collision_environment_server/environment', self._callback, 1)
 
     def remove(self):
-        for id in self._removing_ids:
+        for rm_id in self._removing_ids:
             collision_object = CollisionObject()
-            collision_object.id = id
+            collision_object.id = rm_id
             collision_object.operation = CollisionObject.REMOVE
             self._pub.publish(collision_object)
 

@@ -1,5 +1,5 @@
 /*
-Copyright (c) 2024 TOYOTA MOTOR CORPORATION
+Copyright (c) 2026 TOYOTA MOTOR CORPORATION
 All rights reserved.
 Redistribution and use in source and binary forms, with or without
 modification, are permitted (subject to the limitations in the disclaimer
@@ -131,9 +131,20 @@ void AttachedObjectPublisherTest::SetUp() {
   options.parameter_overrides() = {rclcpp::Parameter("grasping_frame_id", kGraspingFrame),
                                    rclcpp::Parameter("releasing_frame_id", kReleasingFrame)};
   server_node_ = std::make_shared<AttachedObjectServer>(options);
+
+  const auto timeout = server_node_->now() + rclcpp::Duration(1, 0);
+  while (rclcpp::ok() && server_node_->now() < timeout) {
+    SpinSome();
+    if (grasping_name_pub_->get_subscription_count() > 0 &&
+        grasping_info_pub_->get_subscription_count() > 0 &&
+        releasing_name_pub_->get_subscription_count() > 0 &&
+        environment_pub_->get_subscription_count() > 0) {
+      break;
+    }
+  }
 }
 
-// Objects present in the environment are grasped by name -> Removed from the environment and added to the grasped objects
+// Grasp an object in the environment by specifying its name -> Removed from the environment and added to the grasped objects
 TEST_F(AttachedObjectPublisherTest, AttachExistingObjectByName) {
   const auto collision_object = CreateTestObject("test_object_1");
   AddObjectToEnvironment(collision_object);
@@ -152,7 +163,7 @@ TEST_F(AttachedObjectPublisherTest, AttachExistingObjectByName) {
       client_node_, "attached_object_publisher/attached_object");
   ASSERT_TRUE(WaitFor(std::bind(IsObjectNumEqual, atacched_object_cache, 1)));
 
-  // It deviates by odom_to_hand
+  // Offset by odom_to_hand
   auto expected_attached_object = collision_object;
   expected_attached_object.header.frame_id = kGraspingFrame;
   expected_attached_object.pose.position.x += 1.0;
@@ -162,7 +173,7 @@ TEST_F(AttachedObjectPublisherTest, AttachExistingObjectByName) {
   IsEqual(attached_object.object, expected_attached_object);
 }
 
-// Objects not present in the environment are grasped by name -> Nothing happens
+// Grasp an object not present in the environment by specifying its name -> Nothing happens
 TEST_F(AttachedObjectPublisherTest, AttachNotExistingObjectByName) {
   std_msgs::msg::String msg;
   msg.data = "test_object_1";
@@ -173,7 +184,7 @@ TEST_F(AttachedObjectPublisherTest, AttachNotExistingObjectByName) {
   EXPECT_FALSE(WaitFor(std::bind(IsObjectNumEqual, atacched_object_cache, 1)));
 }
 
-// Objects already registered as grasped items are grasped by name -> Nothing happens
+// Grasp an object already registered as a grasped object by specifying its name -> Nothing happens
 TEST_F(AttachedObjectPublisherTest, AttachRegisteredObjectByName) {
   const auto collision_object = CreateTestObject("test_object_1");
   AddObjectToEnvironment(collision_object);
@@ -190,7 +201,7 @@ TEST_F(AttachedObjectPublisherTest, AttachRegisteredObjectByName) {
   EXPECT_FALSE(WaitFor(std::bind(IsObjectNumEqual, atacched_object_cache, 2)));
 }
 
-// Objects that cannot be acquired by hand_to_object are grasped by name -> Nothing happens
+// Grasp an object that cannot obtain hand_to_object by specifying its name -> Nothing happens
 TEST_F(AttachedObjectPublisherTest, AttachUnknownTransformationObjectByName) {
   auto collision_object = CreateTestObject("test_object_1");
   collision_object.header.frame_id = "map";
@@ -205,7 +216,7 @@ TEST_F(AttachedObjectPublisherTest, AttachUnknownTransformationObjectByName) {
   EXPECT_FALSE(WaitFor(std::bind(IsObjectNumEqual, atacched_object_cache, 1)));
 }
 
-// Objects present in the environment are grasped with grasped object information -> Removed from the environment and added to the grasped objects
+// Grasp an object in the environment using grasped object information -> Removed from the environment and added to the grasped objects
 TEST_F(AttachedObjectPublisherTest, AttachExistingObjectByInfo) {
   const auto collision_object = CreateTestObject("test_object_1");
   AddObjectToEnvironment(collision_object);
@@ -216,7 +227,7 @@ TEST_F(AttachedObjectPublisherTest, AttachExistingObjectByInfo) {
   moveit_msgs::msg::AttachedCollisionObject object_info;
   object_info.link_name = kGraspingFrame;
   object_info.object = collision_object;
-  // Change the values with objects present in the environment
+  // Change the values of objects present in the environment
   object_info.object.pose.position.x += 1.0;
   grasping_info_pub_->publish(object_info);
 
@@ -227,7 +238,7 @@ TEST_F(AttachedObjectPublisherTest, AttachExistingObjectByInfo) {
       client_node_, "attached_object_publisher/attached_object");
   ASSERT_TRUE(WaitFor(std::bind(IsObjectNumEqual, atacched_object_cache, 1)));
 
-  // It deviates by odom_to_hand
+  // Offset by odom_to_hand
   auto expected_attached_object = object_info;
   expected_attached_object.object.header.frame_id = kGraspingFrame;
   expected_attached_object.object.pose.position.x += 1.0;
@@ -237,7 +248,7 @@ TEST_F(AttachedObjectPublisherTest, AttachExistingObjectByInfo) {
   IsEqual(attached_object.object, expected_attached_object.object);
 }
 
-// Objects not present in the environment are grasped with grasped object information -> Added to the grasped objects
+// Grasp an object not present in the environment using grasped object information -> Added to the grasped objects
 TEST_F(AttachedObjectPublisherTest, AttachNotExistingObjectByInfo) {
   moveit_msgs::msg::AttachedCollisionObject object_info;
   object_info.link_name = kGraspingFrame;
@@ -248,7 +259,7 @@ TEST_F(AttachedObjectPublisherTest, AttachNotExistingObjectByInfo) {
       client_node_, "attached_object_publisher/attached_object");
   ASSERT_TRUE(WaitFor(std::bind(IsObjectNumEqual, atacched_object_cache, 1)));
 
-  // It deviates by odom_to_hand
+  // Offset by odom_to_hand
   auto expected_attached_object = object_info;
   expected_attached_object.object.header.frame_id = kGraspingFrame;
   expected_attached_object.object.pose.position.x += 1.0;
@@ -258,7 +269,7 @@ TEST_F(AttachedObjectPublisherTest, AttachNotExistingObjectByInfo) {
   IsEqual(attached_object.object, expected_attached_object.object);
 }
 
-// Objects already registered as grasped items are grasped with grasped object information -> Grasped object information is updated
+// Grasp an object already registered as a grasped object using grasped object information -> Grasped object information is updated
 TEST_F(AttachedObjectPublisherTest, AttachRegisteredObjectByInfo) {
   moveit_msgs::msg::AttachedCollisionObject object_info;
   object_info.link_name = kGraspingFrame;
@@ -276,7 +287,7 @@ TEST_F(AttachedObjectPublisherTest, AttachRegisteredObjectByInfo) {
   ASSERT_TRUE(WaitFor(std::bind(IsPositionZMoved, atacched_object_cache, prev_position_z)));
 }
 
-// Objects that cannot be acquired by hand_to_object are grasped with grasped object information -> Nothing happens
+// Grasp an object that cannot obtain hand_to_object using grasped object information -> Nothing happens
 TEST_F(AttachedObjectPublisherTest, AttachUnknownTransformationObjectByInfo) {
   moveit_msgs::msg::AttachedCollisionObject object_info;
   object_info.link_name = "invalid_frame";
@@ -289,7 +300,7 @@ TEST_F(AttachedObjectPublisherTest, AttachUnknownTransformationObjectByInfo) {
   EXPECT_FALSE(WaitFor(std::bind(IsObjectNumEqual, atacched_object_cache, 1)));
 }
 
-// Invalid grasped object information with link_name -> Nothing happens
+// Grasp using invalid link_name in grasped object information -> Nothing happens
 TEST_F(AttachedObjectPublisherTest, AttachInvalidLinkNameObject) {
   geometry_msgs::msg::TransformStamped tf;
   tf.header.frame_id = "odom";
@@ -334,7 +345,7 @@ TEST_F(AttachedObjectPublisherTest, DetachAll) {
   ASSERT_TRUE(WaitFor(std::bind(IsObjectNameEqual, adding_object_cache, "test_object_1")));
 
   auto expected_collision_object = CreateTestObject("test_object_1");
-  // Deviates by odom_to_hand and hand_to_map
+  // Offset by odom_to_hand and hand_to_map
   expected_collision_object.header.frame_id = kReleasingFrame;
   expected_collision_object.pose.position.x += 1.0;
   expected_collision_object.pose.position.y -= 1.0;
@@ -343,7 +354,7 @@ TEST_F(AttachedObjectPublisherTest, DetachAll) {
   EXPECT_TRUE(WaitFor(std::bind(IsObjectNumEqual, atacched_object_cache, 0)));
 }
 
-// Objects being grasped are released -> Removed from grasped objects and added to the environment
+// Release a grasped object -> Removed from the grasped objects and added to the environment
 TEST_F(AttachedObjectPublisherTest, DetachRegisteredObject) {
   geometry_msgs::msg::TransformStamped tf;
   tf.header.frame_id = kGraspingFrame;
@@ -370,7 +381,7 @@ TEST_F(AttachedObjectPublisherTest, DetachRegisteredObject) {
   ASSERT_TRUE(WaitFor(std::bind(IsObjectNameEqual, adding_object_cache, "test_object_1")));
 
   auto expected_collision_object = collision_object;
-  // Deviates by odom_to_hand and hand_to_map
+  // Offset by odom_to_hand and hand_to_map
   expected_collision_object.header.frame_id = kReleasingFrame;
   expected_collision_object.pose.position.x += 1.0;
   expected_collision_object.pose.position.y -= 1.0;
@@ -379,7 +390,7 @@ TEST_F(AttachedObjectPublisherTest, DetachRegisteredObject) {
   EXPECT_TRUE(WaitFor(std::bind(IsObjectNumEqual, atacched_object_cache, 0)));
 }
 
-// Objects not being grasped are released -> Nothing happens
+// Release an object that is not grasped -> Nothing happens
 TEST_F(AttachedObjectPublisherTest, DetachNotRegisteredObject) {
   geometry_msgs::msg::TransformStamped tf;
   tf.header.frame_id = kGraspingFrame;
@@ -407,7 +418,7 @@ TEST_F(AttachedObjectPublisherTest, DetachNotRegisteredObject) {
   EXPECT_FALSE(WaitFor(std::bind(IsObjectNameEqual, adding_object_cache, "test_object_1")));
 }
 
-// Objects being grasped are released but position cannot be resolved -> Removed from grasped objects but not added to the environment
+// Release a grasped object but cannot resolve its position -> Removed from the grasped objects but not added to the environment
 TEST_F(AttachedObjectPublisherTest, DetachWithTfError) {
   const auto collision_object = CreateTestObject("test_object_1");
   AddObjectToEnvironment(collision_object);
@@ -429,7 +440,7 @@ TEST_F(AttachedObjectPublisherTest, DetachWithTfError) {
   EXPECT_TRUE(WaitFor(std::bind(IsObjectNumEqual, atacched_object_cache, 0)));
 }
 
-// Grasped objects are issued with MarkerArray
+// Grasped objects are published as MarkerArray
 TEST_F(AttachedObjectPublisherTest, MarkerArray) {
   const auto collision_object = CreateTestObject("test_object_1");
   AddObjectToEnvironment(collision_object);

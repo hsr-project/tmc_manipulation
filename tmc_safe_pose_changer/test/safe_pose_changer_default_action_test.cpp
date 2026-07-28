@@ -1,5 +1,5 @@
 /*
-Copyright (c) 2025 TOYOTA MOTOR CORPORATION
+Copyright (c) 2026 TOYOTA MOTOR CORPORATION
 All rights reserved.
 Redistribution and use in source and binary forms, with or without
 modification, are permitted (subject to the limitations in the disclaimer
@@ -39,14 +39,14 @@ DAMAGE.
 
 
 namespace {
-/// Minimum positive Double value
+/// Minimum positive double value
 double const kEpcilon = std::numeric_limits<double>::epsilon();
-/// connection wait timeout [sec]
+/// Timeout for waiting for connection [sec]
 double const kWaitForConnectionTimeout = 10.0;
-/// reception wait timeout [sec]
+/// Timeout for waiting to receive [sec]
 double const kWaitForReceiveTimeout = 5.0;
 
-/// Wait until connection occurs
+/// Wait until a connection occurs
 bool WaitForConnection(rclcpp::Node::SharedPtr node, std::function<uint32_t()> get_num_connections) {
   rclcpp::Time start = node->get_clock()->now();
   while (get_num_connections() == 0) {
@@ -58,7 +58,7 @@ bool WaitForConnection(rclcpp::Node::SharedPtr node, std::function<uint32_t()> g
   return true;
 }
 
-/// Check if service exists
+/// Check if the service exists
 bool CheckServiceAvailable(const std::shared_ptr<rclcpp::Node>& node,
                            const std::string& service_name,
                            double timeout) {
@@ -66,7 +66,7 @@ bool CheckServiceAvailable(const std::shared_ptr<rclcpp::Node>& node,
   while ((node->get_clock()->now().seconds() - start.seconds()) < timeout) {
     // Get the name and type of the service
     auto services_and_types = node->get_service_names_and_types();
-    // Verify all services to determine if a service with the specified name exists
+    // Check all services to see if a service with the specified name exists
     for (const auto& service : services_and_types) {
       if (service.first == service_name) {
         return true;  // Service found
@@ -76,7 +76,7 @@ bool CheckServiceAvailable(const std::shared_ptr<rclcpp::Node>& node,
   return false;  // Service not found
 }
 
-/// Execute parallel processing of spin
+/// Perform parallel processing of spin
 void SpinSomeThread(const rclcpp::Node::SharedPtr node, std::function<bool()> interrupt) {
   while (!interrupt()) {
     rclcpp::spin_some(node);
@@ -148,8 +148,8 @@ void GoogleTestSafePoseChangerDefault::SetJointState(sensor_msgs::msg::JointStat
   joint_state_out.effort.push_back(21.0);
 }
 
-/// Publish joint posture for testing
-/// @param[in] stamp: Timestamp of joint posture
+/// Publish test joint posture
+/// @param[in] stamp: Timestamp of the joint posture
 void GoogleTestSafePoseChangerDefault::PublishJointState(const rclcpp::Time& stamp) const {
   sensor_msgs::msg::JointState joint_state;
   joint_state.header.stamp = stamp;
@@ -172,11 +172,11 @@ void GoogleTestSafePoseChangerDefault::CallbackJointTrajectory(const trajectory_
   is_trajectory_sub_called_ = true;
 }
 
-// Callback function: Process response from service
+// Callback function: Process response from the service
 void GoogleTestSafePoseChangerDefault::CallbackResponse(
     rclcpp::Client<tmc_manipulation_msgs::srv::SafeJointChange>::SharedFuture future) {
   try {
-    auto response = future.get();  // Get response
+    auto response = future.get();  // Get the response
     if (response->success) {
       is_service_success_ = true;
     } else {
@@ -187,7 +187,7 @@ void GoogleTestSafePoseChangerDefault::CallbackResponse(
   }
 }
 
-/// Execute target posture with the service
+/// Execute the target posture via the service
 bool GoogleTestSafePoseChangerDefault::ChangeJointStateService(const sensor_msgs::msg::JointState& joint_reference) {
   auto request = std::make_shared<tmc_manipulation_msgs::srv::SafeJointChange::Request>();
   request->ref_joint_state = joint_reference;
@@ -197,7 +197,7 @@ bool GoogleTestSafePoseChangerDefault::ChangeJointStateService(const sensor_msgs
   auto result = service_server_->change_joint_client_->async_send_request(
     request, std::bind(&GoogleTestSafePoseChangerDefault::CallbackResponse, this, std::placeholders::_1));
 
-  // Wait for reception
+  // Wait to receive
   is_service_success_ = false;
   double start_time = test_node_->get_clock()->now().seconds();
   while ((test_node_->get_clock()->now().seconds() - start_time) < kWaitForReceiveTimeout) {
@@ -209,7 +209,7 @@ bool GoogleTestSafePoseChangerDefault::ChangeJointStateService(const sensor_msgs
   return false;
 }
 
-/// Check for posture transition failure in service mode when current posture is not output
+/// Confirm service-based posture transition failure when the current posture is not output
 TEST_F(GoogleTestSafePoseChangerDefault, TestChangeStateServiceJointStateTimeout) {
   sensor_msgs::msg::JointState joint_reference = sensor_msgs::msg::JointState();
   SetJointState(joint_reference);
@@ -218,7 +218,7 @@ TEST_F(GoogleTestSafePoseChangerDefault, TestChangeStateServiceJointStateTimeout
   EXPECT_FALSE(ChangeJointStateService(joint_reference));
 }
 
-/// Check for posture transition in service mode
+/// Confirm service-based posture transition
 TEST_F(GoogleTestSafePoseChangerDefault, TestChangeStateService) {
   sensor_msgs::msg::JointState joint_reference = sensor_msgs::msg::JointState();
   SetJointState(joint_reference);
@@ -230,7 +230,7 @@ TEST_F(GoogleTestSafePoseChangerDefault, TestChangeStateService) {
   EXPECT_NEAR(expected_value, command_server_->last_trajectory().points.back().positions[0], kEpcilon);
 }
 
-/// Check for posture transition failure in service mode
+/// Confirm service-based posture transition failure
 TEST_F(GoogleTestSafePoseChangerDefault, TestChangeStateServicePlanFailed) {
   sensor_msgs::msg::JointState joint_reference = sensor_msgs::msg::JointState();
   SetJointState(joint_reference);
@@ -241,7 +241,7 @@ TEST_F(GoogleTestSafePoseChangerDefault, TestChangeStateServicePlanFailed) {
   EXPECT_FALSE(ChangeJointStateService(joint_reference));
 }
 
-/// Check for posture transition failure in service mode
+/// Confirm service-based posture transition failure
 TEST_F(GoogleTestSafePoseChangerDefault, TestChangeStateServiceActionFailed) {
   sensor_msgs::msg::JointState joint_reference = sensor_msgs::msg::JointState();
   SetJointState(joint_reference);

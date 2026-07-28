@@ -1,5 +1,5 @@
 /*
-Copyright (c) 2024 TOYOTA MOTOR CORPORATION
+Copyright (c) 2026 TOYOTA MOTOR CORPORATION
 All rights reserved.
 Redistribution and use in source and binary forms, with or without
 modification, are permitted (subject to the limitations in the disclaimer
@@ -64,8 +64,8 @@ namespace tmc_collision_environment {
 
 CollisionEnvironmentServer::CollisionEnvironmentServer(const rclcpp::NodeOptions& options)
     : Node("collision_environment_server", options), marker_lifetime_(0, 0) {
-  // Prepare marker color
-  // Seed is fixed because it may be difficult to understand if the color changes every time
+  // Prepare the color of the marker
+  // Since it might be confusing if the color changes every time, the seed is fixed
   colors_ = GenerateColors();
 
   tf_buffer_ = std::make_unique<tf2_ros::Buffer>(this->get_clock());

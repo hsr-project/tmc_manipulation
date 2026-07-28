@@ -1,5 +1,5 @@
 /*
-Copyright (c) 2025 TOYOTA MOTOR CORPORATION
+Copyright (c) 2026 TOYOTA MOTOR CORPORATION
 All rights reserved.
 Redistribution and use in source and binary forms, with or without
 modification, are permitted (subject to the limitations in the disclaimer
@@ -50,7 +50,7 @@ class IkSolverPluginRobustToBasePositionErrorMock : public IkSolverPluginRobustT
                                       const std::array<double, 2>& radius_range);
 
  protected:
-  // I want to set such detailed behavior, so I won't use gmock
+  // I don't use gmock because I want to set such detailed behavior.
   void SolveIkImpl(const Eigen::Affine3d& origin_to_hand_goal,
                    const tmc_manipulation_types::JointState& initial_joint_state,
                    const Eigen::Affine3d& initial_origin_to_base,
@@ -116,7 +116,7 @@ void IkSolverPluginRobustToBasePositionErrorTest::SetUp() {
 }
 
 TEST_F(IkSolverPluginRobustToBasePositionErrorTest, NoObstacle) {
-  // With this kCenter, kRadius, a 5*5 map is created, and the center is excluded from calculation
+  // With this kCenter and kRadius, a 5*5 map is created, and the center is excluded from the calculation.
   Eigen::Affine3d origin_to_hand_goal;
   EXPECT_CALL(plugin_, CalculateBaseCandidateMapSize(::testing::_, ::testing::_, ::testing::_))
       .Times(1)
@@ -138,7 +138,7 @@ TEST_F(IkSolverPluginRobustToBasePositionErrorTest, NoObstacle) {
 
   EXPECT_DOUBLE_EQ(origin_to_hand_goal.translation().x(), 1.0);
   plugin_.ValidateBasePositionCandidates(24, kCenter, {kRadius - 0.05, kRadius + 0.05});
-  // There should be 4 locations at +/-0.05 for the cart position × 2 solutions
+  // The cart position should be 4 locations of +-0.05 × 2 solutions.
   EXPECT_EQ(results.size(), 4 * 2);
   for (const auto& result : results) {
     EXPECT_EQ(result.joint_names, kJointNames);
@@ -165,7 +165,7 @@ TEST_F(IkSolverPluginRobustToBasePositionErrorTest, Obstacle2DAligned) {
       .Times(::testing::AnyNumber())
       .WillRepeatedly(::testing::Return(kJointNames));
 
-  // Both positive parts of x and y are excluded from calculation
+  // Both positive parts of x and y are excluded from the calculation.
   auto obstacle_map = tmc_manipulation_types::OccupancyGrid();
   obstacle_map.info.resolution = 0.05;
   obstacle_map.info.origin = Eigen::Translation3d(0.03, 0.03, 0.0) * Eigen::AngleAxisd::Identity();
@@ -211,7 +211,7 @@ TEST_F(IkSolverPluginRobustToBasePositionErrorTest, Obstacle2DRotatedAligned) {
       .Times(::testing::AnyNumber())
       .WillRepeatedly(::testing::Return(kJointNames));
 
-  // Both positive parts of x and y are excluded from calculation
+  // Both positive parts of x and y are excluded from the calculation.
   auto obstacle_map = tmc_manipulation_types::OccupancyGrid();
   obstacle_map.info.resolution = 0.05;
   obstacle_map.info.origin =
@@ -257,7 +257,7 @@ TEST_F(IkSolverPluginRobustToBasePositionErrorTest, Obstacle3D) {
       .Times(::testing::AnyNumber())
       .WillRepeatedly(::testing::Return(kJointNames));
 
-  // Arrange obstacles so that only -0.05, -0.05 remains
+  // Obstacles are arranged so that only -0.05, -0.05 remains.
   tmc_manipulation_types::OuterObjectParameters box;
   box.name.assign("box");
   box.origin_to_base.setIdentity();
