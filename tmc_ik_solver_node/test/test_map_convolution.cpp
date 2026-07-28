@@ -1,5 +1,5 @@
 /*
-Copyright (c) 2025 TOYOTA MOTOR CORPORATION
+Copyright (c) 2026 TOYOTA MOTOR CORPORATION
 All rights reserved.
 Redistribution and use in source and binary forms, with or without
 modification, are permitted (subject to the limitations in the disclaimer
@@ -46,7 +46,7 @@ IkResult GenrateResult(double base_yaw, double joint_position) {
   return result;
 }
 
-// Create a group of IK solutions by inserting appropriate numbers so that [2][2][0] will be tested.
+// Create an IK solution set with arbitrary numbers so that [2][2][0] becomes the test target
 std::vector<std::vector<std::vector<IkResult>>> GenerateMap() {
   std::vector<std::vector<IkResult>> line(5,
                                           std::vector<IkResult>({GenrateResult(0.0, 0.0), GenrateResult(0.0, 0.0)}));

@@ -19,7 +19,7 @@ find_package(tmc_utils REQUIRED)
 find_package(trajectory_msgs REQUIRED)
 
 
-add_library(${PROJECT_NAME} SHARED src/safe_pose_changer.cpp)
+add_library(${PROJECT_NAME} SHARED src/safe_pose_changer.cpp src/trajectory_duration_calculator.cpp)
 ament_target_dependencies(${PROJECT_NAME}
   angles
   control_msgs
@@ -60,6 +60,9 @@ if(BUILD_TESTING)
     PYTHON_EXECUTABLE "${_PYTHON_EXECUTABLE}"
     WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}"
   )
+
+  ament_add_gtest(trajectory_duration_calculator_test test/trajectory_duration_calculator_test.cpp)
+  target_link_libraries(trajectory_duration_calculator_test ${PROJECT_NAME})
 
   install(
     TARGETS

@@ -1,5 +1,5 @@
 /*
-Copyright (c) 2025 TOYOTA MOTOR CORPORATION
+Copyright (c) 2026 TOYOTA MOTOR CORPORATION
 All rights reserved.
 Redistribution and use in source and binary forms, with or without
 modification, are permitted (subject to the limitations in the disclaimer
@@ -77,12 +77,12 @@ class IkSolverPluginRobustToBasePositionError : public IIkSolverPlugin {
                std::vector<tmc_manipulation_msgs::msg::IkResult>& results_out) override;
 
  protected:
-  // Calculate the range of possible cart positions based on the target hand position/orientation
+  // Calculate the range of possible cart positions based on the target end-effector position/orientation
   virtual bool CalculateBaseCandidateMapSize(const Eigen::Affine3d& origin_to_hand_goal,
                                              std::array<double, 2>& center_out,
                                              std::array<double, 2>& radius_range_out) const = 0;
 
-  // Solve the IK based on the target hand position/orientation and the cart position
+  // Solve the IK based on the target end-effector position/orientation and cart position
   virtual void SolveIkImpl(const Eigen::Affine3d& origin_to_hand_goal,
                            const tmc_manipulation_types::JointState& initial_joint_state,
                            const Eigen::Affine3d& initial_origin_to_base,

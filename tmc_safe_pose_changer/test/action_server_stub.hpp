@@ -1,5 +1,5 @@
 /*
-Copyright (c) 2025 TOYOTA MOTOR CORPORATION
+Copyright (c) 2026 TOYOTA MOTOR CORPORATION
 All rights reserved.
 Redistribution and use in source and binary forms, with or without
 modification, are permitted (subject to the limitations in the disclaimer
@@ -25,7 +25,7 @@ LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT
 OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH
 DAMAGE.
 */
-/// @brief    Test stub header for the action server
+/// @brief    Stub header for testing the action server
 /// @author   Atsushi Tsutsumi
 #ifndef TMC_SAFE_POSE_CHANGER_ACTION_SERVER_STUB_HPP_
 #define TMC_SAFE_POSE_CHANGER_ACTION_SERVER_STUB_HPP_
@@ -43,7 +43,7 @@ DAMAGE.
 
 namespace tmc_safe_pose_changer {
 
-// Stub of the trajectory following action server
+// Stub for the trajectory following action server
 class ActionServerStub {
  public:
   using Ptr = std::shared_ptr<ActionServerStub>;
@@ -55,16 +55,16 @@ class ActionServerStub {
   // Destructor
   ~ActionServerStub() {}
 
-  // Accessor to the last thrown trajectory
+  // Accessor for the last thrown trajectory
   trajectory_msgs::msg::JointTrajectory last_trajectory() const { return last_trajectory_; }
 
   // Set success flag
   void set_is_success(bool is_success) { is_success_ = is_success; }
 
-  // Accessor for call flag
+  // Accessor for the call flag
   bool is_called() { return is_called_; }
 
-  // Accessor for call flag
+  // Accessor for the call flag
   bool is_cancel() { return is_cancel_; }
 
   rclcpp_action::GoalResponse GoalCallback(

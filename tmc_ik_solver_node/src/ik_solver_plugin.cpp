@@ -1,5 +1,5 @@
 /*
-Copyright (c) 2025 TOYOTA MOTOR CORPORATION
+Copyright (c) 2026 TOYOTA MOTOR CORPORATION
 All rights reserved.
 Redistribution and use in source and binary forms, with or without
 modification, are permitted (subject to the limitations in the disclaimer
@@ -111,21 +111,21 @@ void IkSolverPluginRobustToBasePositionError::SolveIk(
     std::vector<std::vector<IkResult>> ik_results_line;
     for (double y = grid_map_center[1] - grid_map_radius_range[1];
              y <= grid_map_center[1] + grid_map_radius_range[1]; y += grid_map_resolution_) {
-      // There is no need to calculate regions that are unreachable by fully extending or retracting the arm
+      // No need to calculate areas unreachable by fully extending or retracting the arm.
       const double distance = std::pow(x - grid_map_center[0], 2.0) + std::pow(y - grid_map_center[1], 2.0);
       if (distance < min_distance || distance > max_distance) {
         ik_results_line.emplace_back(std::vector<IkResult>());
         continue;
       }
-      // There is no need to calculate if the obstacle map is impassable
+      // No need to calculate if the obstacle map indicates impassable areas.
       if (IsInObstacle(x, y, obstacle_map)) {
         ik_results_line.emplace_back(std::vector<IkResult>());
         continue;
       }
-      // Solve IK
+      // Solve IK.
       std::vector<IkResult> ik_results;
       SolveIkImpl(origin_to_hand_goal, initial_joint_state, initial_origin_to_base, x, y, ik_results);
-      // Remove IK solutions that result in collision
+      // Remove IK solutions that result in collisions.
       std::vector<IkResult> collision_free_ik_results;
       for (const auto& ik_result : ik_results) {
         tmc_manipulation_types::JointState joint_state;
@@ -143,11 +143,11 @@ void IkSolverPluginRobustToBasePositionError::SolveIk(
     }
     ik_results_map.emplace_back(ik_results_line);
   }
-  // Robustness calculation
+  // Robustness calculation.
   std::vector<IkResultWithScore> ik_results_with_score;
   const auto max_robustness = map_conv_->Run(ik_results_map, ik_results_with_score);
 
-  // Extract the results
+  // Extract the results.
   ExtractIkReulsts(ik_results_with_score, GetJointNames(), max_robustness, results_out);
 }
 

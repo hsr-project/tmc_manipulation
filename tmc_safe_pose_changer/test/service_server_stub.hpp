@@ -1,5 +1,5 @@
 /*
-Copyright (c) 2025 TOYOTA MOTOR CORPORATION
+Copyright (c) 2026 TOYOTA MOTOR CORPORATION
 All rights reserved.
 Redistribution and use in source and binary forms, with or without
 modification, are permitted (subject to the limitations in the disclaimer
@@ -73,7 +73,7 @@ class PlannerServiceStub {
         (req->goal_joint_states[0].position.size() == req->use_joints.size())) {
       res->solution.joint_names = req->use_joints;
       res->solution.points.resize(2);
-      // Ideally, it should be extracted from initial_joint_state, but since it's set to 0, we match the size and keep it 0
+      // Ideally, it should be extracted from initial_joint_state, but since it is set to 0, just match the size and insert 0
       res->solution.points[0].positions.resize(req->use_joints.size(), 0.0);
       res->solution.points[0].velocities.resize(req->use_joints.size(), 0.0);
       res->solution.points[0].accelerations.resize(req->use_joints.size(), 0.0);

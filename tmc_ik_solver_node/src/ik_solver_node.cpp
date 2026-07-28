@@ -1,5 +1,5 @@
 /*
-Copyright (c) 2025 TOYOTA MOTOR CORPORATION
+Copyright (c) 2026 TOYOTA MOTOR CORPORATION
 All rights reserved.
 Redistribution and use in source and binary forms, with or without
 modification, are permitted (subject to the limitations in the disclaimer
@@ -62,8 +62,8 @@ IkSolverNode::IkSolverNode(const rclcpp::NodeOptions& options)
 
 void IkSolverNode::ServiceCallback(const std::shared_ptr<tmc_manipulation_msgs::srv::SolveIkWithCollision::Request> req,
                                    std::shared_ptr<tmc_manipulation_msgs::srv::SolveIkWithCollision::Response> res) {
-  // shared_from_this cannot be used in the constructor, so initialization cannot be done in the constructor, what should be done?
-  // Is it correct to make it a LifeCycleNode?
+  // shared_from_this cannot be used in the constructor, so initialization cannot be done in the constructor. What should be done?
+  // Is it correct to use LifeCycleNode?
   if (!ik_solver_impl_) {
     const auto node = this->shared_from_this();
     const auto ik_plugin_type = tmc_utils::GetParameter<std::string>(node, "ik_plugin_type", "");
@@ -87,7 +87,7 @@ void IkSolverNode::ServiceCallback(const std::shared_ptr<tmc_manipulation_msgs::
 
   collision_detector_->DestroyAllOuterObject();
   for (const auto& collision_object : req->environment.collision_objects) {
-    // No coordinate transformation is performed; it is assumed that coordinate transformation has already been done
+    // No coordinate transformation is performed; it is assumed that the coordinates are already transformed.
     tmc_manipulation_types::OuterObjectParameters params;
     tmc_manipulation_types_bridge::CollisionObjectToOuterObjectParameters(collision_object, params);
     collision_detector_->CreateOuterObject(params);

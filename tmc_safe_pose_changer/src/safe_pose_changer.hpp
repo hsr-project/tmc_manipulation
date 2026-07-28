@@ -1,5 +1,5 @@
 /*
-Copyright (c) 2024 TOYOTA MOTOR CORPORATION
+Copyright (c) 2026 TOYOTA MOTOR CORPORATION
 All rights reserved.
 Redistribution and use in source and binary forms, with or without
 modification, are permitted (subject to the limitations in the disclaimer
@@ -25,7 +25,7 @@ LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT
 OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH
 DAMAGE.
 */
-/// Pose change node
+/// Posture Change Node
 /// @author Ryuya Yamada
 /// @note
 
@@ -47,6 +47,8 @@ DAMAGE.
 #include <tmc_planning_msgs/msg/joint_position.hpp>
 #include <tmc_planning_msgs/srv/plan_with_joint_goals.hpp>
 
+#include "trajectory_duration_calculator.hpp"
+
 namespace tmc_safe_pose_changer {
 
 class SafePoseChangerNode : public rclcpp::Node {
@@ -56,43 +58,43 @@ class SafePoseChangerNode : public rclcpp::Node {
   SafePoseChangerNode() : SafePoseChangerNode(rclcpp::NodeOptions()) {}
   explicit SafePoseChangerNode(const rclcpp::NodeOptions& options);
 
-  /// Pose control service
+  /// Posture Control Service
   rclcpp::Service<tmc_manipulation_msgs::srv::SafeJointChange>::SharedPtr change_joint_service_;
 
   virtual ~SafePoseChangerNode();
 
  private:
-  /// Number of running actions
+  /// Number of Actions in Execution
   uint32_t active_action_count_;
-  /// Startup play result
+  /// Playback Result
   bool output_result_;
 
-  // Subscriber for current joint angles
+  // Subscriber for Current Joint Angles
   rclcpp::Subscription<sensor_msgs::msg::JointState>::SharedPtr joint_state_subscription_;
-  // Shared pointer of current joint angle msg
+  // Shared Pointer for Current Joint Angle msg
   sensor_msgs::msg::JointState current_joint_;
-  // Subscriber to receive target angles
+  // Subscriber for Receiving Target Angles
   rclcpp::Subscription<sensor_msgs::msg::JointState>::SharedPtr request_subscription_;
-  // Client for joint operation
+  // Client for Joint Operations
   std::vector<tmc_manipulation_util::JointTrajectoryPublisher::Ptr> publishers_;
-  // Callback group for service
+  // Callback Group for Services
   rclcpp::CallbackGroup::SharedPtr planner_cb_group_;
-  // Client for trajectory planning service
+  // Client for Trajectory Planning Service
   rclcpp::Client<tmc_planning_msgs::srv::PlanWithJointGoals>::SharedPtr planner_client_;
-  // Callback group for service
+  // Callback Group for Services
   rclcpp::CallbackGroup::SharedPtr filter_cb_group_;
-  // Client for time optimization service
+  // Client for Time Optimization Service
   rclcpp::Client<tmc_manipulation_msgs::srv::FilterJointTrajectory>::SharedPtr filter_client_;
-  // Action client for pose control
+  // Action Client for Posture Control
   std::vector<rclcpp_action::Client<control_msgs::action::FollowJointTrajectory>::SharedPtr> trajectory_actions_;
-  /// List of joint names required for each controller
+  /// List of Joint Names Required for Each Controller
   std::map<std::string, std::vector<std::string> > map_joint_names_;
-  /// Whether action error occurred
+  /// Presence of Action Errors
   bool active_action_is_error_;
   rclcpp::Node::SharedPtr safe_pose_changer_action_node_;
   std::vector<std::shared_future<FollowJointTrajectoryAbsolute::SharedPtr> > goal_handle_list_;
 
-  // Implementation of pose transition
+  // Implementation of Posture Transition
   void ChangePoseImpl(const sensor_msgs::msg::JointState& request_joint);
 
   std::vector<std::thread> threads_;
@@ -100,13 +102,15 @@ class SafePoseChangerNode : public rclcpp::Node {
   std::vector<std::string> controllers_;
   moveit_msgs::msg::PlanningSceneWorld floor_environment_;
 
+  JointLimits::Ptr joint_limits_;
+
   double velocity_ratio_;
   double acceleration_ratio_;
   rclcpp::CallbackGroup::SharedPtr set_param_cb_group_;
   rclcpp::AsyncParametersClient::SharedPtr param_client_;
   void UpdateFilterParameters(double velocity_ratio, double acceleration_ratio);
   /**
-   * @brief Obtain current joint angles
+   * @brief Retrieve Current Joint Angles
    * @note
    * @param  msg:
    * @retval None
@@ -114,7 +118,7 @@ class SafePoseChangerNode : public rclcpp::Node {
   void CurrentJointStateCallback(const sensor_msgs::msg::JointState::SharedPtr msg);
 
   /**
-   * @brief Subscriber to obtain target angles
+   * @brief Subscriber for Retrieving Target Angles
    * @note
    * @param  request_joint:
    * @retval None
@@ -122,23 +126,23 @@ class SafePoseChangerNode : public rclcpp::Node {
   void RefJointStateCallBack(const sensor_msgs::msg::JointState::SharedPtr request_joint);
 
   /**
-   * @brief Call planner service and obtain trajectory planning to goal
+   * @brief Call Planner Service to Obtain Trajectory Planning to Goal
    * @note
-   * @param current_joint_state: Current joint information
-   * @param goal_state: Target joint information
-   * @param trajectory_out: Trajectory after planning
-   * @retval Success or failure of trajectory planning service call
+   * @param current_joint_state: Current Joint Information
+   * @param goal_state: Target Joint Information
+   * @param trajectory_out: Trajectory After Planning
+   * @retval Success of Trajectory Planning Service Call
    */
   bool PlanTrajectory(const sensor_msgs::msg::JointState& current_joint_state,
                       const sensor_msgs::msg::JointState& goal_state,
                       trajectory_msgs::msg::JointTrajectory& trajectory_out);
 
   /**
-   * @brief Execute time optimization on trajectory planning
+   * @brief Execute Time Optimization on Trajectory Planning
    * @note
-   * @param trajectory: Trajectory planning trajectory
-   * @param filtered_trajectory: Returns trajectory after time optimization
-   * @retval Success or failure of time optimization service call
+   * @param trajectory: Trajectory Planning
+   * @param filtered_trajectory: Returns Trajectory After Time Optimization
+   * @retval Success of Time Optimization Service Call
    */
   bool FilterTrajectory(const trajectory_msgs::msg::JointTrajectory& trajectory,
                         trajectory_msgs::msg::JointTrajectory& filtered_trajectory);

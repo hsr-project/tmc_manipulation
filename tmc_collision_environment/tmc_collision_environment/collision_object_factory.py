@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Copyright (c) 2024 TOYOTA MOTOR CORPORATION
+# Copyright (c) 2026 TOYOTA MOTOR CORPORATION
 # All rights reserved.
 # Redistribution and use in source and binary forms, with or without
 # modification, are permitted (subject to the limitations in the disclaimer
@@ -84,7 +84,7 @@ def _generate_object(name: str,
 
 def generate_simple_box(name: str, dimensions: list[float], center_x: float, center_y: float, bottom_z: float,
                         yaw: float = 0.0, ref_frame_id: str = 'map') -> CollisionObject:
-    """Generate a box that is intended to be placed on a plane, ensuring the base height is set to bottom_z"""
+    """Generate a box that is assumed to be placed on a plane, with the bottom height set to bottom_z."""
     return _generate_object(name,
                             [_generate_box_shape(dimensions)],
                             [Pose()],
@@ -95,7 +95,7 @@ def generate_simple_box(name: str, dimensions: list[float], center_x: float, cen
 
 def generate_table_box(name: str, dimensions: list[float], x: float, y: float,
                        yaw: float = 0.0, ref_frame_id: str = 'map') -> CollisionObject:
-    """Generate a box imagining it as a table, with dimensions[2] as the height"""
+    """Generate a box assuming it is a table, with dimensions[2] as the height."""
     return _generate_object(name,
                             [_generate_box_shape(dimensions)],
                             [Pose()],
@@ -107,7 +107,7 @@ def generate_table_box(name: str, dimensions: list[float], x: float, y: float,
 def generate_shelf(name: str, external_dimensions: list[float], board_heights: list[float],
                    x: float, y: float, yaw: float = 0.0,
                    board_thickness: float = 0.02, ref_frame_id: str = 'map') -> CollisionObject:
-    """Generate a group of boxes imagining them as shelves, with the position of the front center of the opening at x, y, and the direction as yaw"""
+    """Generate a group of boxes assuming it is a shelf, with the position of the front center of the opening at x, y, and the direction as yaw."""
     thickness_half = board_thickness / 2.0
     width_half = external_dimensions[1] / 2.0
     height_half = external_dimensions[2] / 2.0
@@ -135,7 +135,7 @@ def generate_shelf(name: str, external_dimensions: list[float], board_heights: l
 
 def generate_spheres(name: str, positions: list[list[float]],
                      radius: float = 0.02, ref_frame_id: str = 'map') -> CollisionObject:
-    """Generate a group of spheres, intended to treat the point cloud as obstacles"""
+    """Generate a group of spheres, assuming the point cloud is treated as obstacles."""
     return _generate_object(name,
                             [_generate_sphere_shape(radius)] * len(positions),
                             [_to_pose(pos) for pos in positions],
@@ -147,7 +147,7 @@ def generate_object_from_mesh_file(name: str, file_path: str,
                                    x: float, y: float, z: float,
                                    qx: float = 0.0, qy: float = 0.0, qz: float = 0.0, qw: float = 1.0,
                                    ref_frame_id: str = 'map') -> CollisionObject:
-    """Load the mesh file to generate obstacles"""
+    """Generate obstacles by loading a mesh file."""
     collision_object = CollisionObject()
     collision_object.header.frame_id = ref_frame_id
     collision_object.id = name
