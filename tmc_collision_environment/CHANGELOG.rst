@@ -7,10 +7,6 @@ Changelog for package tmc_collision_environment
 * Migration to ROS2 jazzy
 * Contributors: Shigeo Tsuduki
 
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-Changelog for package tmc_collision_environment
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
 2.1.0 (2025-04-22)
 -------------------
 * Fix cylinder conversion
@@ -24,4 +20,3 @@ Changelog for package tmc_collision_environment
 -------------------
 * Initial release
 * Contributors: Keisuke Takeshita
-
